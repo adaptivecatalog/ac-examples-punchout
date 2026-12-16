@@ -1,0 +1,36 @@
+name: Dependabot review request
+
+# Asks for a review on every pull request Dependabot opens (npm, NuGet, Docker, Actions: any
+# ecosystem), so they land in the reviewer's Linear review queue. Linear lists PRs where a review is
+# requested, not ones where the person is only assigned. Keyed on the PR author, not on file paths,
+# so pull requests opened by people are never touched.
+#
+# pull_request_target runs the copy of this file on the PR's base branch with a write-capable
+# token. That is safe here because nothing from the PR is checked out or run. Dependabot security
+# PRs target the default branch, so this takes effect once it is on the default branch.
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+env:
+  REVIEWERS: ssteck
+
+jobs:
+  request-review:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          args=()
+          for r in $REVIEWERS; do args+=(-f "reviewers[]=$r"); done
+          gh api --method POST "repos/$REPO/pulls/$PR_NUMBER/requested_reviewers" "${args[@]}" > /dev/null
+          echo "Requested review from: $REVIEWERS"
